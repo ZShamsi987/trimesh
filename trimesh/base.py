@@ -2898,13 +2898,16 @@ class Trimesh(Geometry3D):
         Alters `self.faces` by reversing columns, and negating
         `self.face_normals` and `self.vertex_normals`.
         """
+        # the lock skips cache checks so drop stale normals first
+        self._cache.verify()
         with self._cache:
-            if "face_normals" in self._cache:
-                self.face_normals = self._cache["face_normals"] * -1.0
-            if "vertex_normals" in self._cache:
-                self.vertex_normals = self._cache["vertex_normals"] * -1.0
             # fliplr makes array non-contiguous so cache checks slow
             self.faces = np.ascontiguousarray(np.fliplr(self.faces))
+            if "face_normals" in self._cache:
+                # skip the setter as it can reject transformed normals
+                self._cache["face_normals"] = self._cache["face_normals"] * -1.0
+            if "vertex_normals" in self._cache:
+                self.vertex_normals = self._cache["vertex_normals"] * -1.0
         # save our normals
         self._cache.clear(exclude=["face_normals", "vertex_normals"])
 

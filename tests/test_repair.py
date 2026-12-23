@@ -153,10 +153,18 @@ def test_inversion():
     inv_faces = mesh.faces.copy()
     # check not fixed on the way in
     assert not g.np.allclose(inv_faces, orig_faces)
+    # this also puts the inverted normals in the cache
+    assert g.np.allclose(mesh.face_normals, -orig_mesh.face_normals)
 
     g.trimesh.repair.fix_inversion(mesh)
     assert not g.np.allclose(mesh.faces, inv_faces)
     assert g.np.allclose(mesh.faces, orig_faces)
+    assert g.np.allclose(mesh.face_normals, orig_mesh.face_normals)
+
+    # normals cached before a manual mirror shouldn't be reused by `invert`
+    mesh.vertices[:, 0] *= -1.0
+    mesh.invert()
+    assert g.np.allclose(mesh.face_normals, orig_mesh.face_normals * [-1, 1, 1])
 
 
 def test_multi():
